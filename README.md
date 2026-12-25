@@ -1,73 +1,46 @@
-# NeruBot v5.0.1
+<img src=".github/banner.jpg" alt="NeruBot, a Discord bot in Rust, answering a /roast command in Indonesian" width="100%">
 
-A feature-rich Discord bot built with **Rust** 🦀
+# NeruBot
 
-## Features
+> **you:** /roast
+>
+> **NeruBot:** Kalau kamu jadi presiden, negara ini bakal rame... tapi bukan karena prestasi.
 
-| Category | Commands | Description |
-|----------|----------|-------------|
-| **AI Chat** | `/chat`, `/chat-reset` | Chat with DeepSeek AI, per-user history |
-| **Roast** | `/roast` | Humorous roasts based on activity |
-| **Moderation** | `/kick`, `/ban`, `/timeout`, `/warn`, `/purge` | Server moderation |
-| **Fun** | `/coinflip`, `/8ball`, `/meme`, `/dad-joke` | Fun commands |
-| **Analytics** | `/stats`, `/profile` | Server & user statistics |
-| **Reminders** | `/reminder` | Indonesian holidays & Ramadan |
-| **Utility** | `/calc`, `/poll` | Calculator & polls |
-| **Help** | `/help` | Show all commands |
+There are ten of those in `src/commands/roast.rs`. When it isn't insulting your friends, NeruBot is a normal Discord bot written in Rust: it chats through DeepSeek, moderates the server and keeps count of who talks.
 
-## Stack
+## What you can type
 
-- **Language:** Rust (2024 Edition)
-- **Discord:** Serenity
-- **Database:** PostgreSQL (shared with Neruwork)
-- **Cache:** Redis (shared with Neruwork)
-- **AI:** DeepSeek API
+| Command | What happens |
+|---|---|
+| `/chat` | It answers in Indonesian or English and remembers the last 20 messages per user and server |
+| `/chat-reset` | It forgets them |
+| `/roast` | See above. Aim it at yourself or someone else |
+| `/kick` `/ban` `/timeout` `/warn` `/purge` | Moderation, saved to the database |
+| `/stats` `/profile` | The server's numbers, or one member's |
+| `/reminder` | The next Indonesian holidays, plus sahoor and berbuka times during Ramadan |
+| `/poll` | Two to five options, voted on with reactions |
+| `/coinflip` `/8ball` `/meme` `/dad-joke` | What they say |
+| `/calc` | Not working yet: it repeats your sum back to you |
 
-## Quick Start
+## Waking it up
 
-```bash
-# Clone
-git clone https://github.com/nerufuyo/nerubot-rs.git
-cd nerubot-rs
+It needs Rust, PostgreSQL and Redis, and won't start without the last two. In the Discord developer portal, turn on the Message Content and Server Members intents. Then fill a `.env`:
 
-# Configure
-cp .env.example .env
-# Edit .env with your DISCORD_TOKEN
+- `DISCORD_TOKEN`, `DATABASE_URL` and `REDIS_URL`, all needed
+- `DEEPSEEK_API_KEY` for `/chat`
+- `DEEPSEEK_BASE_URL`, `LOG_LEVEL`, `SKIP_MIGRATIONS` if you want them
+- `LARK_APP_ID`, `LARK_APP_SECRET`, `LARK_VERIFICATION_TOKEN`, `LARK_ALLOWED_CHAT_IDS` only for Lark
 
-# Run
+```sh
 cargo run --release
 ```
 
-## Docker
+Migrations run on startup. `docker compose up -d --build` works too, but `docker-compose.yml` sets its own `DATABASE_URL` and `REDIS_URL` for services on the host, so change those first.
 
-```bash
-docker compose up -d --build
-```
+## The other door
 
-## Environment Variables
+Port 8082 serves a dashboard for reminders (`/dashboard`), a JSON API (`/api/admin/...`) and a small Lark bot (`/api/lark/webhook`) that can `/roast` and `/reminder`, while its `/chat` and `/stats` are placeholders. That port is meant for your own network. Keep it behind a firewall or a proxy with its own login.
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DISCORD_TOKEN` | ✅ | Discord bot token |
-| `DATABASE_URL` | ✅ | PostgreSQL connection string |
-| `REDIS_URL` | ✅ | Redis connection string |
-| `DEEPSEEK_API_KEY` | ⚡ | For AI chat feature |
+Two things to know about reminders: the ones made in the dashboard are stored but nothing sends them, and holidays that move each year (Nyepi, Idul Adha and others) are fixed dates in `src/utils/reminder.rs`.
 
-## Database
-
-Uses the **same PostgreSQL database** as Neruwork. Migrations run automatically on startup.
-
-Tables:
-- `guild_config` — Server settings
-- `chat_history` — AI chat sessions
-- `roasts` — Roast history
-- `mod_logs` — Moderation logs
-- `warnings` — User warnings
-- `message_stats` — Message analytics
-- `command_usage` — Command analytics
-- `reminders` — User reminders
-- `polls` — Active polls
-
-## License
-
-MIT
+Made with Serenity, Axum, SQLx and Tokio. MIT licensed.
